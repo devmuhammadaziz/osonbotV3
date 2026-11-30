@@ -1,9 +1,10 @@
 import asyncio
 import io
-from typing import List, Tuple, Union
+from typing import Dict, List, Optional, Tuple, Union
 
 from aiogram import Bot
-from aiogram.types import BufferedInputFile, InlineKeyboardButton, InlineKeyboardMarkup
+from aiogram.fsm.context import FSMContext
+from aiogram.types import BufferedInputFile, InlineKeyboardButton, InlineKeyboardMarkup, ReplyKeyboardMarkup
 from PIL import Image, ImageOps
 
 import config
@@ -16,6 +17,11 @@ elon_inline_button = InlineKeyboardMarkup(
         [InlineKeyboardButton(text="ЭЪЛОН БЕРИШ", url=BOT_URL)]
     ]
 )
+
+PREPARING_TEXT = "<b>⏳ Эълон тайёрланмоқда...</b>"
+
+# chat_id -> JPEG bytes prebuilt while user types phone numbers
+_prewarm_cache: Dict[int, bytes] = {}
 
 
 def create_collage(
@@ -75,14 +81,36 @@ def create_collage(
     return collage
 
 
+def _encode_jpeg(collage: Image.Image) -> bytes:
+    output = io.BytesIO()
+    # optimize=True is very slow and not needed for Telegram previews
+    collage.save(output, format="JPEG", quality=88, optimize=False)
+    return output.getvalue()
+
+
+async def _download_images(bot: Bot, photo_ids: List[str]) -> List[Image.Image]:
+    async def _fetch_photo(fid: str) -> Image.Image:
+        bio = io.BytesIO()
+        await bot.download(fid, destination=bio)
+        bio.seek(0)
+        return Image.open(bio).convert("RGB")
+
+    return list(await asyncio.gather(*[_fetch_photo(fid) for fid in photo_ids[:10]]))
+
+
 async def build_collage_or_photo(
     bot: Bot,
     photo_ids: List[str],
     padding: int = 6,
+    chat_id: Optional[int] = None,
+    use_cache: bool = True,
 ) -> Union[str, BufferedInputFile]:
     """
     If 1 photo_id is passed, returns the original photo_id directly (zero processing/download overhead).
     If 2 or more photo_ids are passed, downloads them and builds a high-res JPEG collage BufferedInputFile.
+
+    CPU-heavy Pillow work runs in a thread so the bot event loop stays responsive
+    (phone steps / other users do not freeze while collages are built).
     """
     if not photo_ids:
         raise ValueError("Kamida bitta rasm kerak.")
@@ -90,17 +118,71 @@ async def build_collage_or_photo(
     if len(photo_ids) == 1:
         return photo_ids[0]
 
-    async def _fetch_photo(fid: str) -> Image.Image:
-        bio = io.BytesIO()
-        await bot.download(fid, destination=bio)
-        bio.seek(0)
-        return Image.open(bio).convert("RGB")
+    if use_cache and chat_id is not None:
+        cached = _prewarm_cache.pop(chat_id, None)
+        if cached:
+            return BufferedInputFile(cached, filename="collage.jpg")
 
-    # Download images concurrently (up to 10)
-    images = await asyncio.gather(*[_fetch_photo(fid) for fid in photo_ids[:10]])
-    collage = create_collage(images, padding=padding)
+    images = await _download_images(bot, photo_ids)
+    collage = await asyncio.to_thread(create_collage, images, 1200, padding)
+    jpeg_bytes = await asyncio.to_thread(_encode_jpeg, collage)
+    return BufferedInputFile(jpeg_bytes, filename="collage.jpg")
 
-    output = io.BytesIO()
-    collage.save(output, format="JPEG", quality=92, optimize=True)
-    output.seek(0)
-    return BufferedInputFile(output.getvalue(), filename="collage.jpg")
+
+async def _prewarm_collage(bot: Bot, chat_id: int, photo_ids: List[str]) -> None:
+    """Download + build collage in the background while the user types phone numbers."""
+    try:
+        if len(photo_ids) <= 1:
+            return
+        images = await _download_images(bot, photo_ids)
+        collage = await asyncio.to_thread(create_collage, images, 1200, 6)
+        jpeg_bytes = await asyncio.to_thread(_encode_jpeg, collage)
+        _prewarm_cache[chat_id] = jpeg_bytes
+    except Exception:
+        # Preview path will rebuild if prewarm fails
+        _prewarm_cache.pop(chat_id, None)
+
+
+def schedule_collage_prewarm(bot: Bot, chat_id: int, photo_ids: Optional[List[str]]) -> None:
+    """Fire-and-forget prewarm; never blocks the phone-number step reply."""
+    if not photo_ids or len(photo_ids) <= 1:
+        return
+    asyncio.create_task(_prewarm_collage(bot, chat_id, photo_ids))
+
+
+async def send_preview_with_collage(
+    bot: Bot,
+    chat_id: int,
+    photo_ids: List[str],
+    caption: str,
+    state: FSMContext,
+    check_text: str,
+    checkbtn: Union[ReplyKeyboardMarkup, InlineKeyboardMarkup],
+) -> None:
+    """
+    Instantly acknowledges the user, builds/sends the collage preview, then shows check buttons.
+    Uses prewarm cache when available so the ready post appears much faster.
+    """
+    wait_msg = await bot.send_message(chat_id=chat_id, text=PREPARING_TEXT, parse_mode="HTML")
+    try:
+        photo_obj = await build_collage_or_photo(bot, photo_ids, chat_id=chat_id, use_cache=True)
+        sent = await bot.send_photo(
+            chat_id=chat_id,
+            photo=photo_obj,
+            caption=caption,
+            parse_mode="HTML",
+        )
+        if sent.photo:
+            await state.update_data({"collage_file_id": sent.photo[-1].file_id})
+    finally:
+        try:
+            await wait_msg.delete()
+        except Exception:
+            pass
+
+    await bot.send_message(
+        chat_id=chat_id,
+        text=check_text,
+        reply_markup=checkbtn,
+        parse_mode="HTML",
+    )

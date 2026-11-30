@@ -1,4 +1,4 @@
-from utils.collage import build_collage_or_photo, elon_inline_button
+from utils.collage import send_preview_with_collage, schedule_collage_prewarm, elon_inline_button
 import ast
 from typing import List
 from aiogram import types, F, Router
@@ -503,6 +503,9 @@ async def umumiyMaydon(message: types.Message, state: FSMContext):
     else:
         await state.set_state(SirdaryoHomeSotishHovli.telNumberTwo)
 
+    data = await state.get_data()
+    schedule_collage_prewarm(bot, message.chat.id, data.get("images") or [])
+
 
 @sirdaryo_router.message(SirdaryoHomeSotishHovli.telNumberTwo)
 async def umumiyMaydon(message: types.Message, state: FSMContext):
@@ -553,11 +556,7 @@ async def umumiyMaydon(message: types.Message, state: FSMContext):
         stringify = "".join(array)
         cyrillic_text = to_cyrillic(stringify)
 
-        photo_obj = await build_collage_or_photo(bot, photos)
-        sent = await bot.send_photo(chat_id=chat_id, photo=photo_obj, caption=cyrillic_text, parse_mode="HTML")
-        if sent.photo:
-            await state.update_data({"collage_file_id": sent.photo[-1].file_id})
-        await bot.send_message(chat_id=chat_id, text=check_text, reply_markup=checkbtn, parse_mode="HTML")
+        await send_preview_with_collage(bot, chat_id, photos, cyrillic_text, state, check_text, checkbtn)
         await state.set_state(SirdaryoHomeSotishHovli.check)
     elif data['qoshimchaMalumot'] == "⏭️ Кейингиси":
         data3 = "🔷 Умумий майдон: " + data['umumiyMaydon'] + "-сотих" + "\n"
@@ -594,11 +593,7 @@ async def umumiyMaydon(message: types.Message, state: FSMContext):
         stringify = "".join(array)
         cyrillic_text = to_cyrillic(stringify)
 
-        photo_obj = await build_collage_or_photo(bot, photos)
-        sent = await bot.send_photo(chat_id=chat_id, photo=photo_obj, caption=cyrillic_text, parse_mode="HTML")
-        if sent.photo:
-            await state.update_data({"collage_file_id": sent.photo[-1].file_id})
-        await bot.send_message(chat_id=chat_id, text=check_text, reply_markup=checkbtn, parse_mode="HTML")
+        await send_preview_with_collage(bot, chat_id, photos, cyrillic_text, state, check_text, checkbtn)
         await state.set_state(SirdaryoHomeSotishHovli.check)
 
     elif data['telNumberTwo'] == "⏭️ Кейингиси":
@@ -636,11 +631,7 @@ async def umumiyMaydon(message: types.Message, state: FSMContext):
         stringify = "".join(array)
         cyrillic_text = to_cyrillic(stringify)
 
-        photo_obj = await build_collage_or_photo(bot, photos)
-        sent = await bot.send_photo(chat_id=chat_id, photo=photo_obj, caption=cyrillic_text, parse_mode="HTML")
-        if sent.photo:
-            await state.update_data({"collage_file_id": sent.photo[-1].file_id})
-        await bot.send_message(chat_id=chat_id, text=check_text, reply_markup=checkbtn, parse_mode="HTML")
+        await send_preview_with_collage(bot, chat_id, photos, cyrillic_text, state, check_text, checkbtn)
         await state.set_state(SirdaryoHomeSotishHovli.check)
 
     else:
@@ -679,11 +670,7 @@ async def umumiyMaydon(message: types.Message, state: FSMContext):
         stringify = "".join(array)
         cyrillic_text = to_cyrillic(stringify)
 
-        photo_obj = await build_collage_or_photo(bot, photos)
-        sent = await bot.send_photo(chat_id=chat_id, photo=photo_obj, caption=cyrillic_text, parse_mode="HTML")
-        if sent.photo:
-            await state.update_data({"collage_file_id": sent.photo[-1].file_id})
-        await bot.send_message(chat_id=chat_id, text=check_text, reply_markup=checkbtn, parse_mode="HTML")
+        await send_preview_with_collage(bot, chat_id, photos, cyrillic_text, state, check_text, checkbtn)
         await state.set_state(SirdaryoHomeSotishHovli.check)
 
 
