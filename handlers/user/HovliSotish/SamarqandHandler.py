@@ -1,4 +1,4 @@
-from utils.collage import send_preview_with_collage, schedule_collage_prewarm, elon_inline_button
+from utils.collage import send_preview_with_collage, send_review_album, publish_album_with_button, elon_inline_button
 import ast
 from typing import List
 from aiogram import types, F, Router
@@ -503,8 +503,6 @@ async def umumiyMaydon(message: types.Message, state: FSMContext):
     else:
         await state.set_state(SamarqandHomeSotishHovli.telNumberTwo)
 
-    data = await state.get_data()
-    schedule_collage_prewarm(bot, message.chat.id, data.get("images") or [])
 
 
 @samarqand_router.message(SamarqandHomeSotishHovli.telNumberTwo)
@@ -719,12 +717,11 @@ async def check(message: types.Message, state: FSMContext):
             stringify = "".join(array)
             cyrillic_text = to_cyrillic(stringify)+data32+data33+data34+data35
 
-            collage_id = data.get("collage_file_id") or photos[0]
-            printer = await bot.send_photo(chat_id=group_id, photo=collage_id, caption=cyrillic_text, parse_mode="HTML")
+            printer, album_photos = await send_review_album(bot, group_id, photos, cyrillic_text)
 
             message_id = str(printer.message_id)
             userId = str(message.chat.id)
-            await db.add_yer_data(user_id=userId, photos=str([collage_id]), captions=cyrillic_text, message_id=message_id)
+            await db.add_yer_data(user_id=userId, photos=str(album_photos), captions=cyrillic_text, message_id=message_id)
 
             await bot.send_message(chat_id=group_id, text="Буйруқ Беринг", reply_markup=samarqand_group)
             await bot.send_message(chat_id=chat_id, text=success_text, reply_markup=start, parse_mode="HTML")
@@ -765,12 +762,11 @@ async def check(message: types.Message, state: FSMContext):
             stringify = "".join(array)
             cyrillic_text = to_cyrillic(stringify)+data32+data33+data34+data35
 
-            collage_id = data.get("collage_file_id") or photos[0]
-            printer = await bot.send_photo(chat_id=group_id, photo=collage_id, caption=cyrillic_text, parse_mode="HTML")
+            printer, album_photos = await send_review_album(bot, group_id, photos, cyrillic_text)
 
             message_id = str(printer.message_id)
             userId = str(message.chat.id)
-            await db.add_yer_data(user_id=userId, photos=str([collage_id]), captions=cyrillic_text, message_id=message_id)
+            await db.add_yer_data(user_id=userId, photos=str(album_photos), captions=cyrillic_text, message_id=message_id)
 
             await bot.send_message(chat_id=group_id, text="Буйруқ Беринг", reply_markup=samarqand_group)
             await bot.send_message(chat_id=chat_id, text=success_text, reply_markup=start, parse_mode="HTML")
@@ -810,12 +806,11 @@ async def check(message: types.Message, state: FSMContext):
             stringify = "".join(array)
             cyrillic_text = to_cyrillic(stringify)+data32+data33+data34+data35
 
-            collage_id = data.get("collage_file_id") or photos[0]
-            printer = await bot.send_photo(chat_id=group_id, photo=collage_id, caption=cyrillic_text, parse_mode="HTML")
+            printer, album_photos = await send_review_album(bot, group_id, photos, cyrillic_text)
 
             message_id = str(printer.message_id)
             userId = str(message.chat.id)
-            await db.add_yer_data(user_id=userId, photos=str([collage_id]), captions=cyrillic_text, message_id=message_id)
+            await db.add_yer_data(user_id=userId, photos=str(album_photos), captions=cyrillic_text, message_id=message_id)
 
             await bot.send_message(chat_id=group_id, text="Буйруқ Беринг", reply_markup=samarqand_group)
             await bot.send_message(chat_id=chat_id, text=success_text, reply_markup=start, parse_mode="HTML")
@@ -856,12 +851,11 @@ async def check(message: types.Message, state: FSMContext):
             stringify = "".join(array)
             cyrillic_text = to_cyrillic(stringify)+data32+data33+data34+data35
 
-            collage_id = data.get("collage_file_id") or photos[0]
-            printer = await bot.send_photo(chat_id=group_id, photo=collage_id, caption=cyrillic_text, parse_mode="HTML")
+            printer, album_photos = await send_review_album(bot, group_id, photos, cyrillic_text)
 
             message_id = str(printer.message_id)
             userId = str(message.chat.id)
-            await db.add_yer_data(user_id=userId, photos=str([collage_id]), captions=cyrillic_text, message_id=message_id)
+            await db.add_yer_data(user_id=userId, photos=str(album_photos), captions=cyrillic_text, message_id=message_id)
 
             await bot.send_message(chat_id=group_id, text="Буйруқ Беринг", reply_markup=samarqand_group)
             await bot.send_message(chat_id=chat_id, text=success_text, reply_markup=start, parse_mode="HTML")
@@ -890,11 +884,10 @@ async def samarqand_tasdiqlash(call: types.CallbackQuery, state: FSMContext):
     photos_string = data['photos']
     try:
         photos_list = ast.literal_eval(photos_string) if photos_string.startswith('[') else [photos_string]
-        photo_id = photos_list[0]
     except (ValueError, SyntaxError):
-        photo_id = photos_string
+        photos_list = [photos_string]
 
-    await bot.send_photo(chat_id=samarqand_id, photo=photo_id, caption=data['captions'], reply_markup=elon_inline_button, parse_mode="HTML")
+    await publish_album_with_button(bot, samarqand_id, photos_list, data['captions'], elon_inline_button)
     await bot.send_message(chat_id=int(data['user_id']), text=success_message)
     if call.message:
         await bot.send_message(chat_id=call.message.chat.id, text=success_message)
