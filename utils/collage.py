@@ -1,4 +1,4 @@
-from typing import List, Optional, Sequence, Tuple, Union
+from typing import Any, List, Optional, Sequence, Tuple, Union
 
 from aiogram import Bot
 from aiogram.fsm.context import FSMContext
@@ -6,15 +6,18 @@ from aiogram.types import (
     InlineKeyboardButton,
     InlineKeyboardMarkup,
     InputMediaPhoto,
+    InputMediaVideo,
     InputRichBlockParagraph,
     InputRichBlockPhoto,
     InputRichBlockSlideshow,
+    InputRichBlockVideo,
     InputRichMessage,
     Message,
     ReplyKeyboardMarkup,
 )
 
 import config
+from utils.media_collect import MediaItem, normalize_media_items
 
 
 # Build inline button linking to the bot for posting announcements
@@ -24,15 +27,6 @@ elon_inline_button = InlineKeyboardMarkup(
         [InlineKeyboardButton(text="ЭЪЛОН БЕРИШ", url=BOT_URL)]
     ]
 )
-
-MAX_SLIDESHOW_PHOTOS = 10
-
-
-def _normalize_photo_ids(photo_ids: Sequence[str]) -> List[str]:
-    ids = [str(p) for p in photo_ids if p][:MAX_SLIDESHOW_PHOTOS]
-    if not ids:
-        raise ValueError("Kamida bitta rasm kerak.")
-    return ids
 
 
 def _caption_paragraphs(caption: str) -> List[InputRichBlockParagraph]:
@@ -47,28 +41,40 @@ def _caption_paragraphs(caption: str) -> List[InputRichBlockParagraph]:
 
     paragraphs: List[InputRichBlockParagraph] = []
     for line in text.split("\n"):
-        # Empty line => visible gap (same as old \\n\\n spacing)
         paragraphs.append(
             InputRichBlockParagraph(text=line if line else "\u200b")
         )
     return paragraphs
 
 
-def _build_rich_message(photo_ids: Sequence[str], caption: str) -> InputRichMessage:
+def _media_blocks(items: Sequence[MediaItem]):
+    blocks = []
+    for item in items:
+        if item["type"] == "video":
+            blocks.append(InputRichBlockVideo(video=InputMediaVideo(media=item["file_id"])))
+        else:
+            blocks.append(InputRichBlockPhoto(photo=InputMediaPhoto(media=item["file_id"])))
+    return blocks
+
+
+def _build_rich_message(media_items: Sequence[Any], caption: str) -> InputRichMessage:
     """
-    Build Telegram Rich Message with a real slideshow carousel (swipe + dots),
-    same format Kun.uz / channel posts use — NOT sendMediaGroup collage grid.
+    Build Telegram Rich Message slideshow (swipe + dots).
+    Supports photos and at most one video in the same carousel.
     """
-    ids = _normalize_photo_ids(photo_ids)
-    photo_blocks = [InputRichBlockPhoto(photo=InputMediaPhoto(media=fid)) for fid in ids]
+    items = normalize_media_items(media_items)
+    if not items:
+        raise ValueError("Kamida bitta rasm yoki video kerak.")
+
+    media_blocks = _media_blocks(items)
     paragraphs = _caption_paragraphs(caption)
 
-    if len(ids) == 1:
-        return InputRichMessage(blocks=[*photo_blocks, *paragraphs])
+    if len(items) == 1:
+        return InputRichMessage(blocks=[*media_blocks, *paragraphs])
 
     return InputRichMessage(
         blocks=[
-            InputRichBlockSlideshow(blocks=photo_blocks),
+            InputRichBlockSlideshow(blocks=media_blocks),
             *paragraphs,
         ]
     )
@@ -77,13 +83,13 @@ def _build_rich_message(photo_ids: Sequence[str], caption: str) -> InputRichMess
 async def send_photo_slideshow(
     bot: Bot,
     chat_id: int,
-    photo_ids: Sequence[str],
+    photo_ids: Sequence[Any],
     caption: Optional[str] = None,
     reply_markup: Optional[Union[InlineKeyboardMarkup, ReplyKeyboardMarkup]] = None,
 ) -> Message:
     """
-    Send photos as a Telegram Rich Message slideshow (swipe + dots),
-    matching the channel carousel UI — not a media-group collage grid.
+    Send media as a Telegram Rich Message slideshow (swipe + dots).
+    Accepts photo file_ids and/or {"type","file_id"} media items.
     """
     rich = _build_rich_message(photo_ids, caption or "")
     return await bot.send_rich_message(
@@ -96,15 +102,16 @@ async def send_photo_slideshow(
 async def send_preview_with_collage(
     bot: Bot,
     chat_id: int,
-    photo_ids: List[str],
+    photo_ids: List[Any],
     caption: str,
     state: FSMContext,
     check_text: str,
     checkbtn: Union[ReplyKeyboardMarkup, InlineKeyboardMarkup],
 ) -> None:
     """User preview: rich slideshow + check keyboard. Name kept for handler compatibility."""
-    await send_photo_slideshow(bot, chat_id, photo_ids, caption=caption)
-    await state.update_data({"album_photo_ids": _normalize_photo_ids(photo_ids)})
+    items = normalize_media_items(photo_ids)
+    await send_photo_slideshow(bot, chat_id, items, caption=caption)
+    await state.update_data({"album_photo_ids": items})
     await bot.send_message(
         chat_id=chat_id,
         text=check_text,
@@ -116,29 +123,28 @@ async def send_preview_with_collage(
 async def send_review_album(
     bot: Bot,
     group_id: int,
-    photo_ids: Sequence[str],
+    photo_ids: Sequence[Any],
     caption: str,
-) -> Tuple[Message, List[str]]:
+) -> Tuple[Message, List[MediaItem]]:
     """
     Send slideshow to admin review group.
-    Returns (message, photo_file_ids) so existing
+    Returns (message, media_items) so existing
     `call.message.message_id - 1` lookup still works after "Буйруқ Беринг".
     """
-    ids = _normalize_photo_ids(photo_ids)
-    sent = await send_photo_slideshow(bot, group_id, ids, caption=caption)
-    return sent, ids
+    items = normalize_media_items(photo_ids)
+    sent = await send_photo_slideshow(bot, group_id, items, caption=caption)
+    return sent, items
 
 
 async def publish_album_with_button(
     bot: Bot,
     channel_id: int,
-    photo_ids: Sequence[str],
+    photo_ids: Sequence[Any],
     caption: str,
     reply_markup: InlineKeyboardMarkup,
 ) -> Message:
     """
-    Publish channel post as a rich slideshow with ЭЪЛОН БЕРИШ on the same message
-    (rich messages support reply_markup, unlike sendMediaGroup).
+    Publish channel post as a rich slideshow with ЭЪЛОН БЕРИШ on the same message.
     """
     return await send_photo_slideshow(
         bot,
@@ -150,5 +156,5 @@ async def publish_album_with_button(
 
 
 # Backwards-compatible no-op
-def schedule_collage_prewarm(bot: Bot, chat_id: int, photo_ids: Optional[List[str]]) -> None:
+def schedule_collage_prewarm(bot: Bot, chat_id: int, photo_ids: Optional[List[Any]]) -> None:
     return

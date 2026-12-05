@@ -1,4 +1,5 @@
 from utils.collage import send_preview_with_collage, send_review_album, publish_album_with_button, elon_inline_button
+from utils.media_collect import collect_media_from_messages, media_from_single_message
 import ast
 from typing import List
 from aiogram import types, F, Router
@@ -54,25 +55,31 @@ async def first(callback_query: CallbackQuery, state: FSMContext, callback_data:
 
 @buxoro_router.message(BuxoroHomeSotishHovli.images, F.photo, ~F.media_group_id)
 async def single_photo_handler(message: Message, state: FSMContext):
-    if not message.photo:
+    media = media_from_single_message(message)
+    if not media:
         return
-    file_id = message.photo[-1].file_id
-    await state.update_data({"images": [file_id]})
+    await state.update_data({"images": media})
     await message.answer(umumiyMaydonyoz, parse_mode="HTML")
     await state.set_state(BuxoroHomeSotishHovli.umumiyMaydon)
 
 
-@buxoro_router.message(BuxoroHomeSotishHovli.images, F.media_group_id, F.content_type.in_({'photo'}))
+@buxoro_router.message(BuxoroHomeSotishHovli.images, F.video, ~F.media_group_id)
+async def single_video_handler(message: Message, state: FSMContext):
+    media = media_from_single_message(message)
+    if not media:
+        return
+    await state.update_data({"images": media})
+    await message.answer(umumiyMaydonyoz, parse_mode="HTML")
+    await state.set_state(BuxoroHomeSotishHovli.umumiyMaydon)
+
+
+@buxoro_router.message(BuxoroHomeSotishHovli.images, F.media_group_id, F.content_type.in_({'photo', 'video'}))
 @media_group_handler
 async def album_handler(messages: List[types.Message], state: FSMContext):
-    file_ids = []
-    for msg in messages:
-        if msg.photo:
-            file_ids.append(msg.photo[-1].file_id)
-
-    await state.update_data({
-        "images": file_ids
-    })
+    media = collect_media_from_messages(messages)
+    if not media:
+        return
+    await state.update_data({"images": media})
 
     await messages[-1].answer(umumiyMaydonyoz, parse_mode="HTML")
     await state.set_state(BuxoroHomeSotishHovli.umumiyMaydon)

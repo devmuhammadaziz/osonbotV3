@@ -20,7 +20,7 @@ group_id = config.ADMIN_GROUP_ID
 
 hovlitanlandi = "Hovli tanlandi"
 
-rasmlar = "<b>Ҳовлининг расмларини жойланг</b>\n(1 - 10 тагача)"
+rasmlar = "<b>Ҳовлининг расм ва видеосини жойланг</b>\n(жами 10 тагача)"
 umumiyMaydonyoz = "<b>Ҳовлининг майдонини ёзинг</b>\n(фақат рақам ёзилади)"
 faqatRaqamyoz = "Фақат рақамда ёзинг"
 xonalaryoz = "<b>Хоналар сонини ёзинг</b>\n(фақат рақам ёзилади)"
