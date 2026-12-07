@@ -1,5 +1,10 @@
 from utils.collage import send_preview_with_collage, send_review_album, publish_album_with_button, elon_inline_button
 from utils.media_collect import collect_media_from_messages, media_from_single_message
+from utils.kvartira_validation import (
+    is_invalid_floor_vs_building,
+    is_invalid_kvartira_area,
+    restart_kvartira_after_images,
+)
 import ast
 from typing import List
 from aiogram import types, F, Router
@@ -96,6 +101,10 @@ async def check_umumiy(message: Message):
 @navoiy_kv_router.message(NavoiyHomeSotish.umumiyMaydon)
 async def umumiymaydon(message: Message, state: FSMContext):
     text = message.text
+    if is_invalid_kvartira_area(text):
+        await restart_kvartira_after_images(message, state, NavoiyHomeSotish.umumiyMaydon)
+        return
+
     await state.update_data({
         "umumiyMaydon": text
     })
@@ -149,6 +158,10 @@ async def check_qavat(message: types.Message):
 @navoiy_kv_router.message(NavoiyHomeSotish.qavatlik)
 async def umumiymaydon(message: types.Message, state: FSMContext):
     text = message.text
+    data = await state.get_data()
+    if is_invalid_floor_vs_building(data.get("qavat"), text):
+        await restart_kvartira_after_images(message, state, NavoiyHomeSotish.umumiyMaydon)
+        return
 
     await state.update_data({
         "qavatlik": text
