@@ -1,3 +1,5 @@
+from utils.review_wait import mark_review_wait, clear_review_wait
+from utils.price import format_narxi_line
 from utils.collage import send_preview_with_collage, send_review_album, publish_album_with_button, elon_inline_button
 from utils.media_collect import collect_media_from_messages, media_from_single_message
 from utils.kvartira_validation import (
@@ -36,7 +38,7 @@ from keyboards.inline.data import ToshketnShKvartiraData
 from keyboards.inline.data import YoqData, BorData
 from keyboards.inline.data import YevroremontData, TamirlangantData, OrtachaData, TamirsizData
 from keyboards.inline.data import MavjudData, JihozlarsizData
-from keyboards.inline.data import USDData, SUMData
+from keyboards.inline.data import USDData, SUMData, KelishamizData
 from keyboards.inline.data import TasdiqlashToshsh, BekorQilishToshsh
 
 
@@ -390,6 +392,17 @@ async def kvartira(callback_query: types.CallbackQuery, state: FSMContext, callb
 
     await state.set_state(ToshkentshHomeSotish.narxi)
 
+@toshsh_kv_router.callback_query(KelishamizData.filter(F.word=="kelish"), ToshkentshHomeSotish.valyuta)
+async def kvartira_kelishamiz(callback_query: types.CallbackQuery, state: FSMContext, callback_data: KelishamizData):
+    await state.update_data({
+        "narxi": "Нархини келишамиз",
+        "valyuta": "",
+    })
+
+    await bot.send_message(chat_id=callback_query.message.chat.id, text=manzilyoz,
+                           reply_markup=types.ReplyKeyboardRemove(), parse_mode="HTML")
+    await state.set_state(ToshkentshHomeSotish.manzil)
+
 
 # ===============================================================
 
@@ -481,9 +494,9 @@ async def umumiyMaydon(message: types.Message, state: FSMContext):
         svet = data['svet']
         suv = data['suv']
         data10 = " бор\n\n"
-        data12 = "💵 Нархи: " + data['narxi'] + data['valyuta'] + "\n\n"
-        data13 = "📌 Манзил: " + data['manzil'] + "\n"
-        data14 = "📌 Мўлжал: " + data['moljal'] + "\n\n"
+        data12 = format_narxi_line(data, "💵")
+        data13 = "🌐 Манзил: " + data['manzil'] + "\n"
+        data14 = "📍 Мўлжал: " + data['moljal'] + "\n\n"
         data15 = "☎️ Тел: " + data['telNumberOne'] + "\n\n"
 
         result = [data2, data13, data14, data3, data4, data5, data6, data7, data8, data9, gaz, svet, suv, data10,
@@ -514,9 +527,9 @@ async def umumiyMaydon(message: types.Message, state: FSMContext):
         svet = data['svet']
         suv = data['suv']
         data10 = " бор\n\n"
-        data12 = "💵 Нархи: " + data['narxi'] + data['valyuta'] + "\n\n"
-        data13 = "📌 Манзил: " + data['manzil'] + "\n"
-        data14 = "📌 Мўлжал: " + data['moljal'] + "\n\n"
+        data12 = format_narxi_line(data, "💵")
+        data13 = "🌐 Манзил: " + data['manzil'] + "\n"
+        data14 = "📍 Мўлжал: " + data['moljal'] + "\n\n"
         data15 = "☎️ Тел: " + data['telNumberOne'] + "\n"
         data16 = "☎️ Тел: " + data['telNumberTwo'] + "\n\n"
 
@@ -549,10 +562,10 @@ async def umumiyMaydon(message: types.Message, state: FSMContext):
         svet = data['svet']
         suv = data['suv']
         data10 = " бор\n"
-        data11 = "🔶 Қўшимча маълумот: " + data['qoshimchaMalumot'] + "\n\n"
-        data12 = "💵 Нархи: " + data['narxi'] + data['valyuta'] + "\n\n"
-        data13 = "📌 Манзил: " + data['manzil'] + "\n"
-        data14 = "📌 Мўлжал: " + data['moljal'] + "\n\n"
+        data11 = "🔶 " + data['qoshimchaMalumot'] + "\n\n"
+        data12 = format_narxi_line(data, "💵")
+        data13 = "🌐 Манзил: " + data['manzil'] + "\n"
+        data14 = "📍 Мўлжал: " + data['moljal'] + "\n\n"
         data15 = "☎️ Тел: " + data['telNumberOne'] + "\n\n"
 
         result = [data2, data13, data14, data3, data4, data5, data6, data7, data8, data9, gaz, svet, suv, data10,
@@ -584,10 +597,10 @@ async def umumiyMaydon(message: types.Message, state: FSMContext):
         svet = data['svet']
         suv = data['suv']
         data10 = " бор\n"
-        data11 = "🔶 Қўшимча маълумот: " + data['qoshimchaMalumot'] + "\n\n"
-        data12 = "💵 Нархи: " + data['narxi'] + data['valyuta'] + "\n\n"
-        data13 = "📌 Манзил: " + data['manzil'] + "\n"
-        data14 = "📌 Мўлжал: " + data['moljal'] + "\n\n"
+        data11 = "🔶 " + data['qoshimchaMalumot'] + "\n\n"
+        data12 = format_narxi_line(data, "💵")
+        data13 = "🌐 Манзил: " + data['manzil'] + "\n"
+        data14 = "📍 Мўлжал: " + data['moljal'] + "\n\n"
         data15 = "☎️ Тел: " + data['telNumberOne'] + "\n"
         data16 = "☎️ Тел: " + data['telNumberTwo'] + "\n\n"
 
@@ -632,9 +645,9 @@ async def check(message: types.Message, state: FSMContext):
             svet = data['svet']
             suv = data['suv']
             data10 = " бор\n\n"
-            data12 = "💵 Нархи: " + data['narxi'] + data['valyuta'] + "\n\n"
-            data13 = "📌 Манзил: " + data['manzil'] + "\n"
-            data14 = "📌 Мўлжал: " + data['moljal'] + "\n\n"
+            data12 = format_narxi_line(data, "💵")
+            data13 = "🌐 Манзил: " + data['manzil'] + "\n"
+            data14 = "📍 Мўлжал: " + data['moljal'] + "\n\n"
             data15 = "☎️ Тел: " + data['telNumberOne'] + "\n\n"
 
             result = [data2, data13, data14, data3, data4, data5, data6, data7, data8, data9, gaz, svet, suv, data10,
@@ -659,6 +672,7 @@ async def check(message: types.Message, state: FSMContext):
 
             await bot.send_message(chat_id=group_id, text="Буйруқ Беринг", reply_markup=toshsh_group)
             await bot.send_message(chat_id=chat_id, text=success_text, reply_markup=start, parse_mode="HTML")
+            await mark_review_wait(chat_id)
             await state.clear()
 
         elif data['qoshimchaMalumot'] == "⏭️ Кейингиси":
@@ -673,9 +687,9 @@ async def check(message: types.Message, state: FSMContext):
             svet = data['svet']
             suv = data['suv']
             data10 = " бор\n\n"
-            data12 = "💵 Нархи: " + data['narxi'] + data['valyuta'] + "\n\n"
-            data13 = "📌 Манзил: " + data['manzil'] + "\n"
-            data14 = "📌 Мўлжал: " + data['moljal'] + "\n\n"
+            data12 = format_narxi_line(data, "💵")
+            data13 = "🌐 Манзил: " + data['manzil'] + "\n"
+            data14 = "📍 Мўлжал: " + data['moljal'] + "\n\n"
             data15 = "☎️ Тел: " + data['telNumberOne'] + "\n"
             data16 = "☎️ Тел: " + data['telNumberTwo'] + "\n\n"
 
@@ -701,6 +715,7 @@ async def check(message: types.Message, state: FSMContext):
 
             await bot.send_message(chat_id=group_id, text="Буйруқ Беринг", reply_markup=toshsh_group)
             await bot.send_message(chat_id=chat_id, text=success_text, reply_markup=start, parse_mode="HTML")
+            await mark_review_wait(chat_id)
             await state.clear()
         elif data["telNumberTwo"] == "⏭️ Кейингиси":
             data3 = "🔶 Умумий майдон: " + data['umumiyMaydon'] + "-m²" + "\n"
@@ -714,10 +729,10 @@ async def check(message: types.Message, state: FSMContext):
             svet = data['svet']
             suv = data['suv']
             data10 = " бор\n"
-            data11 = "🔶 Қўшимча маълумот: " + data['qoshimchaMalumot'] + "\n\n"
-            data12 = "💵 Нархи: " + data['narxi'] + data['valyuta'] + "\n\n"
-            data13 = "📌 Манзил: " + data['manzil'] + "\n"
-            data14 = "📌 Мўлжал: " + data['moljal'] + "\n\n"
+            data11 = "🔶 " + data['qoshimchaMalumot'] + "\n\n"
+            data12 = format_narxi_line(data, "💵")
+            data13 = "🌐 Манзил: " + data['manzil'] + "\n"
+            data14 = "📍 Мўлжал: " + data['moljal'] + "\n\n"
             data15 = "☎️ Тел: " + data['telNumberOne'] + "\n\n"
 
             result = [data2, data13, data14, data3, data4, data5, data6, data7, data8, data9, gaz, svet, suv, data10,
@@ -742,6 +757,7 @@ async def check(message: types.Message, state: FSMContext):
 
             await bot.send_message(chat_id=group_id, text="Буйруқ Беринг", reply_markup=toshsh_group)
             await bot.send_message(chat_id=chat_id, text=success_text, reply_markup=start, parse_mode="HTML")
+            await mark_review_wait(chat_id)
             await state.clear()
         else:
             data3 = "🔶 Умумий майдон: " + data['umumiyMaydon'] + "-m²" + "\n"
@@ -755,10 +771,10 @@ async def check(message: types.Message, state: FSMContext):
             svet = data['svet']
             suv = data['suv']
             data10 = " бор\n"
-            data11 = "🔶 Қўшимча маълумот: " + data['qoshimchaMalumot'] + "\n\n"
-            data12 = "💵 Нархи: " + data['narxi'] + data['valyuta'] + "\n\n"
-            data13 = "📌 Манзил: " + data['manzil'] + "\n"
-            data14 = "📌 Мўлжал: " + data['moljal'] + "\n\n"
+            data11 = "🔶 " + data['qoshimchaMalumot'] + "\n\n"
+            data12 = format_narxi_line(data, "💵")
+            data13 = "🌐 Манзил: " + data['manzil'] + "\n"
+            data14 = "📍 Мўлжал: " + data['moljal'] + "\n\n"
             data15 = "☎️ Тел: " + data['telNumberOne'] + "\n"
             data16 = "☎️ Тел: " + data['telNumberTwo'] + "\n\n"
 
@@ -784,6 +800,7 @@ async def check(message: types.Message, state: FSMContext):
 
             await bot.send_message(chat_id=group_id, text="Буйруқ Беринг", reply_markup=toshsh_group)
             await bot.send_message(chat_id=chat_id, text=success_text, reply_markup=start, parse_mode="HTML")
+            await mark_review_wait(chat_id)
             await state.clear()
 
     if mycheck == "❌ Эълонни қайтадан ёзиш":
@@ -812,6 +829,7 @@ async def dokumentlar(call: types.CallbackQuery, state: FSMContext):
 
     await publish_album_with_button(bot, toshsh_id, photos_list, data['captions'], elon_inline_button)
     await bot.send_message(chat_id=int(data['user_id']), text=success_message)
+    await clear_review_wait(data['user_id'])
     await bot.send_message(chat_id=call.message.chat.id, text=success_message)
     
 
@@ -825,4 +843,5 @@ async def dokumentlar(call: types.CallbackQuery, state: FSMContext):
     data = await db.yer_get_one_user_data(message_id=chat_id)
 
     await bot.send_message(chat_id=int(data['user_id']), text=fail_message)
+    await clear_review_wait(data['user_id'])
     await bot.send_message(chat_id=call.message.chat.id, text=fail_message)

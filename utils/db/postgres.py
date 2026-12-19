@@ -92,3 +92,27 @@ class Database:
     async def yer_get_one_user_data(self, message_id: Union[int, str]):
         sql = "SELECT * FROM yer WHERE message_id = $1"
         return await self.execute(sql, str(message_id), fetchrow=True)
+
+    async def ensure_review_wait_table(self):
+        sql = """
+        CREATE TABLE IF NOT EXISTS review_wait (
+            user_id TEXT PRIMARY KEY
+        )
+        """
+        return await self.execute(sql, execute=True)
+
+    async def mark_review_wait(self, user_id: Union[int, str]):
+        sql = """
+        INSERT INTO review_wait(user_id) VALUES($1)
+        ON CONFLICT (user_id) DO NOTHING
+        """
+        return await self.execute(sql, str(user_id), execute=True)
+
+    async def clear_review_wait(self, user_id: Union[int, str]):
+        sql = "DELETE FROM review_wait WHERE user_id = $1"
+        return await self.execute(sql, str(user_id), execute=True)
+
+    async def is_review_waiting(self, user_id: Union[int, str]) -> bool:
+        sql = "SELECT 1 FROM review_wait WHERE user_id = $1"
+        row = await self.execute(sql, str(user_id), fetchval=True)
+        return row is not None

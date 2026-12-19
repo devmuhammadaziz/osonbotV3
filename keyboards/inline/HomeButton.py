@@ -20,7 +20,7 @@ from keyboards.inline.data import AndijonYerData, BuxoroYerData, FargonaYerData,
 from keyboards.inline.data import YoqData, BorData
 from keyboards.inline.data import YevroremontData, TamirlangantData, OrtachaData, TamirsizData
 from keyboards.inline.data import MavjudData, JihozlarsizData
-from keyboards.inline.data import USDData, SUMData
+from keyboards.inline.data import USDData, SUMData, KelishamizData
 from keyboards.inline.data import DocumentHaveData, DocumentNotData
 from keyboards.inline.data import GoBackData
 
@@ -177,8 +177,11 @@ jihozlarButton = InlineKeyboardMarkup(resize_keyboard=True, row_width=2,
 
 valyutaButton = InlineKeyboardMarkup(resize_keyboard=True, row_width=2,
                                      inline_keyboard=[
-                                         [InlineKeyboardButton(text="$", callback_data=USDData(word="usd").pack())],
-                                         [InlineKeyboardButton(text="сўм", callback_data=SUMData(word="sum").pack())]
+                                         [
+                                             InlineKeyboardButton(text="$", callback_data=USDData(word="usd").pack()),
+                                             InlineKeyboardButton(text="сўм", callback_data=SUMData(word="sum").pack()),
+                                         ],
+                                         [InlineKeyboardButton(text="Нархини келишамиз", callback_data=KelishamizData(word="kelish").pack())],
                                      ])
 
 documentButton = InlineKeyboardMarkup(resize_keyboard=True, row_width=2,

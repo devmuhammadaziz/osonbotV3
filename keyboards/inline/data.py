@@ -223,6 +223,9 @@ class USDData(CallbackData, prefix="USD"):
 class SUMData(CallbackData, prefix="SUM"):
     word: str
 
+class KelishamizData(CallbackData, prefix="KELISH"):
+    word: str
+
 # =========================================================
 # =========================================================
     

@@ -27,6 +27,20 @@ elon_inline_button = InlineKeyboardMarkup(
         [InlineKeyboardButton(text="ЭЪЛОН БЕРИШ", url=BOT_URL)]
     ]
 )
+CHANNEL_POST_FOOTER = "✅ Эълон Бериш Учун Админ Керак Эмас"
+
+
+def prepare_channel_caption(caption: str) -> str:
+    """Channel post after admin confirm: new address icons + footer after phones."""
+    text = (caption or "").replace("📌 Манзил:", "🌐 Манзил:").replace("📌 Мўлжал:", "📍 Мўлжал:")
+    text = text.replace("💰 ", "💵 ").replace("💲 ", "💵 ")
+    text = text.replace("Қўшимча маълумот: ", "")
+    text = text.rstrip()
+    if text.endswith(CHANNEL_POST_FOOTER):
+        return text
+    if not text:
+        return CHANNEL_POST_FOOTER
+    return f"{text}\n\n{CHANNEL_POST_FOOTER}"
 
 
 def _caption_paragraphs(caption: str) -> List[InputRichBlockParagraph]:
@@ -150,7 +164,7 @@ async def publish_album_with_button(
         bot,
         channel_id,
         photo_ids,
-        caption=caption,
+        caption=prepare_channel_caption(caption),
         reply_markup=reply_markup,
     )
 
